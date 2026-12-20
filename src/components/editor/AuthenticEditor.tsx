@@ -8,7 +8,7 @@ import { api, downloadBlob } from "@/lib/client";
 import { EDITOR_TONES, type EditorRequest, type EditorResult } from "@/lib/editor/review";
 import { countWords } from "@/lib/text/words";
 
-export function AuthenticEditor({ hasVoiceSample, maxWords }: { hasVoiceSample: boolean; maxWords: number }) {
+export function AuthenticEditor({ hasVoiceSample, maxWords, aiCredit }: { hasVoiceSample: boolean; maxWords: number; aiCredit?: string | null }) {
   const [text, setText] = useState("");
   const [audience, setAudience] = useState("");
   const [tone, setTone] = useState<EditorRequest["tone"]>("conversational");
@@ -137,6 +137,7 @@ export function AuthenticEditor({ hasVoiceSample, maxWords }: { hasVoiceSample: 
                   <Button type="button" variant="secondary" size="sm" onClick={copyRevision}><Clipboard className="size-4" aria-hidden />Copy</Button>
                 </div>
                 <div className="mt-4 whitespace-pre-wrap break-words text-[15px] leading-8 text-ink">{result.revision}</div>
+                {aiCredit && <p className="mt-3 text-xs text-muted">Reviewed and edited with {aiCredit}. Check each change before you use it.</p>}
                 {result.segments.some((s) => s.flags.length) && <div className="mt-5 space-y-2">
                   <h3 className="text-sm font-semibold text-ink">Check these points before using your revision</h3>
                   {result.segments.filter((s) => s.flags.length).map((s) => <details key={s.id} className="rounded-xl bg-risk-medium-bg p-3 text-sm text-risk-medium">

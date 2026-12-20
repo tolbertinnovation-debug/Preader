@@ -58,7 +58,6 @@ export type RewriteParams = {
   /** Expressions the writer asked PanPen to always keep. */
   voicePhrases?: string[];
   provider: Provider;
-  safetyId: string;
   signal: AbortSignal;
   meaningCheck: boolean;
   batchWords?: number;
@@ -96,7 +95,6 @@ async function callBatch(
         { title: params.title, ...context },
       ),
       signal: params.signal,
-      safetyId: params.safetyId,
     });
     return new Map(out.map((o) => [o.id, o]));
   } catch (err) {
@@ -251,7 +249,7 @@ export async function* runRewrite(params: RewriteParams): AsyncGenerator<Rewrite
     });
   };
 
-  const concurrency = params.concurrency ?? 3;
+  const concurrency = params.concurrency ?? params.provider.maxConcurrency ?? 3;
   let next = 0;
   let running = 0;
   let finished = 0;
