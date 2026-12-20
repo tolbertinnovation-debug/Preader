@@ -40,7 +40,7 @@ PanPen Design (`/app/design`) creates flyers and posters the way a designer does
 
 ## Image Humanizer
 
-> **Currently unavailable.** PanPen's AI provider is Meta's Llama API, which can read images but has no image-editing endpoint. The page shows a notice, the navigation hides it, and `/api/images/humanize` returns `503 image_unavailable` before any quota is charged. The code below is kept so the feature can return with an image-editing provider; it still runs with `AI_PROVIDER=mock` for development.
+> **Currently unavailable.** Neither of PanPen's AI providers (Grandpa AI and Meta's Llama API) offers image editing. The page shows a notice, the navigation hides it, and `/api/images/humanize` returns `503 image_unavailable` before any quota is charged. The code below is kept so the feature can return with an image-editing provider; it still runs with `AI_PROVIDER=mock` for development.
 
 The Image Humanizer (`/app/images`) turns AI-generated images into natural, photographic visuals.
 
@@ -128,7 +128,7 @@ PanPen protects meaning in four layers:
    - hedging that was removed or certainty that was added
    - new causal language
    - extreme changes in length
-   - embedding similarity between the original and the revision (only when the provider offers embeddings; the Llama API doesn't, so production relies on the checks above)
+   - embedding similarity between the original and the revision (only when the provider offers embeddings; Grandpa AI and the Llama API don't, so production relies on the checks above)
 
    If the model drops a placeholder, PanPen asks again once with a correction. If the second attempt also fails, PanPen **keeps the original paragraph** and says so.
 
@@ -144,13 +144,16 @@ Next.js 16 (App Router, React 19, Tailwind v4)
 │   ├── api/history[/id]           list / open / update choices / delete
 │   ├── api/account[/password|/export]
 │   └── api/auth/{signup,login,logout}
-├── src/lib/ai/                    prompt engineering, Llama API client + provider, orchestrator, dev mock
+├── src/lib/ai/                    prompt engineering, Grandpa AI + Llama API providers, shared chat client, orchestrator, dev mock
 ├── src/lib/text/                  segmentation, protection, verification, readability, robotic phrases
 ├── src/lib/auth/                  bcrypt passwords, hashed DB sessions
 └── db/migrations/                 plain SQL, applied by scripts/migrate.mjs
 ```
 
-- **AI:** Meta's **Llama API** (Llama 4 Maverick by default) through its OpenAI-compatible chat completions endpoint, called with plain `fetch` (`src/lib/ai/llama.ts`, no SDK). Responses use JSON-schema structured output and are validated again on our side; network errors, 429s and 5xx responses are retried with backoff. Long documents are split into batches of about 650 words. The batches run in parallel (three at a time), and results stream to the browser as each one finishes. If a response is truncated, the batch is split and retried.
+- **AI:** two OpenAI-compatible providers, called with plain `fetch` through one small client (`src/lib/ai/chat-client.ts`, no SDK). `AI_PROVIDER` picks one; left empty, PanPen uses Grandpa AI when `GRANDPA_API_KEY` is set and Meta's Llama API otherwise.
+  - **Grandpa AI** (`src/lib/ai/grandpa.ts`), by Tolbert Innovation Hub. PanPen always uses Grandpa's `code` mode: it answers as a careful professional with no persona or proverbs, so the revision stays in the author's voice, and its limits (32,000 characters per message, 96,000 per request, up to 8,192 output tokens) fit PanPen's prompts. Replies are always requested in English; the English variety (e.g. Liberian English) is set by PanPen's own instructions. Grandpa has no structured-output option, so the JSON schema is in the instructions and the reply is parsed and validated on our side. One key allows 20 requests a minute across all users, so PanPen runs two batches at a time and waits out rate limits; out-of-credit errors (`credit_used_up` and similar) are not retried and tell the user the service has reached its limit. Results credit Grandpa AI, as its terms ask. Measured cost: about US$0.05 per 1,000 words rewritten.
+  - **Meta's Llama API** (`src/lib/ai/llama.ts`), Llama 4 Maverick by default, with JSON-schema structured output.
+  - Network errors, rate limits and 5xx responses are retried with backoff. Long documents are split into batches of about 650 words. The batches run in parallel (three at a time, or two with Grandpa AI), and results stream to the browser as each one finishes. If a response is truncated, the batch is split and retried.
 - **Database:** PostgreSQL through `pg`. Rate limits are stored in Postgres, so they hold across every instance.
 
 ## Security and privacy
@@ -172,7 +175,7 @@ Requirements: Node 20.9+ and PostgreSQL 14+.
 
 ```bash
 npm install
-cp .env.example .env.local      # fill in DATABASE_URL, LLAMA_API_KEY, ENCRYPTION_KEY
+cp .env.example .env.local      # fill in DATABASE_URL, GRANDPA_API_KEY (or LLAMA_API_KEY), ENCRYPTION_KEY
 node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"   # → ENCRYPTION_KEY
 npm run db:migrate              # reads DATABASE_URL from the environment
 npm run dev
@@ -183,14 +186,14 @@ To work without an API key, set `AI_PROVIDER=mock`. A deterministic local editor
 With Docker:
 
 ```bash
-export LLAMA_API_KEY=... ENCRYPTION_KEY=$(openssl rand -base64 32)
+export GRANDPA_API_KEY=gpa_... ENCRYPTION_KEY=$(openssl rand -base64 32)
 docker compose up --build
 ```
 
 ## Deploying to Vercel
 
 1. On vercel.com, choose **Add New → Project** and import this repository. Leave the build settings alone, because `vercel.json` already runs migrations before each build.
-2. Add `LLAMA_API_KEY` and `ENCRYPTION_KEY` (plus `EMAIL_FROM` and `RESEND_API_KEY` for password reset), then deploy.
+2. Add `GRANDPA_API_KEY` (or `LLAMA_API_KEY`) and `ENCRYPTION_KEY` (plus `EMAIL_FROM` and `RESEND_API_KEY` for password reset), then deploy.
 3. Open **Storage**, add a **Neon** database and connect it to the project. Any variable prefix works: PanPen detects whichever `postgres://` variable Neon creates, and it uses the unpooled connection for migrations.
 4. Redeploy, or push a commit. That deploy creates the tables.
 
@@ -207,7 +210,11 @@ Notes:
 | Variable | Default | Purpose |
 | --- | --- | --- |
 | `DATABASE_URL` | — | PostgreSQL connection string (required) |
-| `LLAMA_API_KEY` | — | Server-side Meta Llama API key (required) |
+| `GRANDPA_API_KEY` | — | Grandpa AI key (`gpa_…`). Required unless `LLAMA_API_KEY` is set |
+| `LLAMA_API_KEY` | — | Meta Llama API key, used when there is no Grandpa key or `AI_PROVIDER=llama` |
+| `AI_PROVIDER` | auto | `grandpa`, `llama` or `mock`. Empty: Grandpa AI if `GRANDPA_API_KEY` is set, else Llama |
+| `GRANDPA_MAX_OUTPUT_TOKENS` | `4096` | Grandpa output tokens per batch (max 8,192) |
+| `GRANDPA_BASE_URL` | `https://libgrandpaai.com/v1` | Grandpa AI endpoint |
 | `ENCRYPTION_KEY` | — | Required. Either 32 random bytes, base64-encoded, or a random passphrase of 32+ characters (e.g. from a password manager), which is stretched with scrypt. **Back it up:** losing or changing it makes stored documents unreadable; such items then show a "can't be opened" notice. |
 | `LLAMA_MODEL` | `Llama-4-Maverick-17B-128E-Instruct-FP8` | Rewriting model. `Llama-4-Scout-17B-16E-Instruct-FP8` is faster and cheaper; `Llama-3.3-70B-Instruct` is an alternative |
 | `LLAMA_MAX_OUTPUT_TOKENS` | `4096` | Output tokens per batch; truncated batches are split and retried |

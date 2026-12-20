@@ -30,20 +30,23 @@ export async function GET() {
 
   const key = process.env.ENCRYPTION_KEY;
   checks.encryptionKey = !key ? "missing" : deriveEncryptionKey(key) ? "ok" : "invalid";
-  let mock = false;
+  // Which AI provider is in use, and whether its key is set. Mock is refused in production
+  // unless explicitly allowed, which reports as a missing key.
+  let provider: string;
   try {
-    mock = env.aiProvider === "mock";
+    provider = env.aiProvider;
   } catch {
-    /* mock provider refused in production: fall through to the real key check */
+    provider = "mock (not allowed in production)";
   }
-  checks.llamaKey = mock || process.env.LLAMA_API_KEY ? "ok" : "missing";
+  const providerKey = provider === "grandpa" ? process.env.GRANDPA_API_KEY : provider === "llama" ? process.env.LLAMA_API_KEY : provider === "mock" ? "mock" : "";
+  checks.aiKey = providerKey ? "ok" : "missing";
   checks.email = emailConfigured() ? "ok" : "not set up";
   // Optional AI-detection models. Without them the detector still checks Content Credentials,
   // metadata and writing patterns, but returns no likelihood score.
   checks.textDetector = gptZeroConfigured() ? "ok" : "not set up";
   checks.imageDetector = sightengineConfigured() ? "ok" : "not set up";
 
-  const required = ["database", "tables", "encryptionKey", "llamaKey"];
+  const required = ["database", "tables", "encryptionKey", "aiKey"];
   const ok = required.every((k) => checks[k] === "ok");
-  return json({ ok, checks }, { status: ok ? 200 : 503 });
+  return json({ ok, aiProvider: provider, checks }, { status: ok ? 200 : 503 });
 }

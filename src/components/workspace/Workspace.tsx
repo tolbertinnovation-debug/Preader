@@ -423,6 +423,7 @@ export function Workspace({
               flaggedOnly={flaggedOnly}
               setFlaggedOnly={setFlaggedOnly}
               voice={summary?.voice ?? null}
+              model={summary?.model ?? null}
             />
             {!running && textSegs.length > 1 && (
               <div className="flex flex-wrap items-center gap-2 text-sm text-muted">

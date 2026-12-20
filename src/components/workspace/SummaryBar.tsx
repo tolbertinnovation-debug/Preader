@@ -2,6 +2,7 @@
 
 import { ArrowDown, ArrowRight, Feather, ShieldCheck, TriangleAlert } from "lucide-react";
 import { Button, cx } from "@/components/ui";
+import { aiCredit } from "@/lib/ai/credit";
 import type { ReadabilityStats, VoiceSummary } from "./types";
 
 type Metric = { label: string; key: keyof ReadabilityStats; better: "up" | "down" | "none"; hint: string };
@@ -26,6 +27,7 @@ export function SummaryBar({
   flaggedOnly,
   setFlaggedOnly,
   voice,
+  model,
 }: {
   before: ReadabilityStats | null;
   after: ReadabilityStats | null;
@@ -37,7 +39,10 @@ export function SummaryBar({
   flaggedOnly: boolean;
   setFlaggedOnly: (v: boolean) => void;
   voice?: VoiceSummary | null;
+  /** Model recorded with the rewrite, used to credit the AI service. */
+  model?: string | null;
 }) {
+  const credit = running ? null : aiCredit(model);
   const pct = progress.total ? Math.round((progress.done / progress.total) * 100) : 0;
   return (
     <div className="rounded-2xl border border-line bg-surface p-4 shadow-[var(--shadow-card)]">
@@ -100,6 +105,7 @@ export function SummaryBar({
           )}
         </div>
       )}
+      {credit && <p className="mt-3 text-xs text-muted">Edited with {credit}. Review each change before you use it.</p>}
     </div>
   );
 }

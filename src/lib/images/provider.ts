@@ -15,9 +15,9 @@ export type HumanizeInput = {
 export type HumanizeOutput = { image: Buffer; contentType: "image/jpeg"; model: string };
 
 export const IMAGE_UNAVAILABLE_MESSAGE =
-  "The Image Humanizer isn't available right now. PanPen's AI provider (Meta's Llama API) can read images but can't edit them.";
+  "The Image Humanizer isn't available right now. PanPen's AI providers (Grandpa AI and Meta's Llama API) can't edit images.";
 
-/** True when an image-editing backend is configured. The Llama API has none; only the dev mock does. */
+/** True when an image-editing backend is configured. Grandpa AI and the Llama API have none; only the dev mock does. */
 export function imageEditingAvailable(): boolean {
   try {
     return env.aiProvider === "mock";

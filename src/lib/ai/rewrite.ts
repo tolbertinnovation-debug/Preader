@@ -249,7 +249,7 @@ export async function* runRewrite(params: RewriteParams): AsyncGenerator<Rewrite
     });
   };
 
-  const concurrency = params.concurrency ?? 3;
+  const concurrency = params.concurrency ?? params.provider.maxConcurrency ?? 3;
   let next = 0;
   let running = 0;
   let finished = 0;
