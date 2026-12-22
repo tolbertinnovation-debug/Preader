@@ -26,6 +26,7 @@ PanPen edits; it does not ghost-write. It never adds facts, statistics, quotatio
 - **History**: your rewrites are encrypted and saved, and you can search, reopen and delete them. Your choices to keep, revert or edit are saved as you go.
 - **Accounts**: sign up and sign in, reset a forgotten password by email, change your password (which signs out your other devices), download all your data, and delete your account.
 - **AI Content Detector** for text and images, with evidence, highlights and reports: see [AI Content Detector](#ai-content-detector).
+- **Authorship Check** for researchers: find passages that may not be the author's own writing, fix them by hand, check references and download an authorship report. See [Authorship Check](#authorship-check).
 - **Mobile-first, responsive UI** with light and dark themes, keyboard support (`Ctrl/⌘ + Enter` rewrites), and reduced-motion support.
 
 ## Design (flyers and posters)
@@ -111,6 +112,25 @@ The AI Content Detector (`/app/detect`) checks text and images for signs of AI g
 - There are also AI-edited and mixed human/AI documents.
 - Set `GPTZERO_API_KEY` and the Sightengine keys to measure the live models.
 - Add your own modern samples with `EVAL_TEXT_DIR=/path` (sub-folders `human/`, `ai/`, `edited/`, `mixed/`). This is the best way to measure false positives on today's writing.
+
+## Authorship Check
+
+The Authorship Check (`/app/authorship`) helps a researcher make sure every passage in a paper is their own, and show it. It never writes text and never gives a score.
+
+- **Find:** each paragraph is checked in the browser for:
+  - text pasted in after the starting draft (PanPen records pastes made on the page);
+  - leftover chatbot wording;
+  - invisible or look-alike characters;
+  - clusters of stock phrases;
+  - writing that doesn't match the author's earlier work: sentence length, British or American spelling, long dashes and semicolons. This uses the writing sample saved in Settings, or one pasted on the page.
+- **Decide:** every flag shows its reasons. The author confirms the passage is theirs (with an optional note), rewrites it themselves with guiding questions, or deletes it. Text pasted into a rewrite stays flagged.
+- **References:**
+  - In-text citations are cross-checked against the reference list (author–year or numbered).
+  - Entries can be looked up in Crossref, with doi.org as a fallback. Each result says the DOI matches, the DOI belongs to a different work, the DOI doesn't exist, the work was found, or "check by hand".
+  - A miss is never called fake, because many books, reports and African journals aren't in Crossref.
+- **Report:** an AI-use disclosure statement built from the author's answers, and a plain-text report. The report lists the writing record, every flag with before-and-after text, and the reference results.
+
+The paper, writing record and review are kept in the browser's local storage only. Only reference entries are sent to the server, which passes them to Crossref; nothing is stored. Setting `CROSSREF_MAILTO` puts lookups in Crossref's faster "polite" pool.
 
 ## How meaning is protected
 
@@ -230,6 +250,7 @@ Notes:
 | `SIGHTENGINE_API_USER` / `SIGHTENGINE_API_SECRET` | — | Optional image-detection model |
 | `DETECT_DAILY_LIMIT` | `60` | Detector checks per user per rolling 24 hours |
 | `DETECT_PER_MINUTE` | `8` | Detector checks per user per minute |
+| `CROSSREF_MAILTO` | — | Optional contact address sent to Crossref by the Authorship Check's reference lookup |
 | `DETECT_MAX_IMAGE_MB` | `4` | Max image size to check (always 4 on Vercel, whose request limit is 4.5 MB) |
 | `EMAIL_FROM` | `PanPen <no-reply@localhost>` | Sender for password-reset email |
 | `RESEND_API_KEY` | — | Send email through Resend |

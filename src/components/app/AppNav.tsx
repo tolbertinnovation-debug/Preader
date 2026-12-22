@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { History, Image as ImageIcon, LayoutTemplate, LogOut, PenLine, ScanSearch, Settings, SpellCheck } from "lucide-react";
+import { History, Image as ImageIcon, LayoutTemplate, LogOut, PenLine, ScanSearch, Settings, ShieldCheck, SpellCheck } from "lucide-react";
 import { Logo } from "@/components/logo";
 import { cx } from "@/components/ui";
 import { api } from "@/lib/client";
@@ -12,6 +12,7 @@ const LINKS = [
   { href: "/app/editor", label: "Editor", icon: SpellCheck },
   { href: "/app/images", label: "Images", icon: ImageIcon },
   { href: "/app/design", label: "Design", icon: LayoutTemplate },
+  { href: "/app/authorship", label: "Authorship", icon: ShieldCheck },
   { href: "/app/detect", label: "Detect", icon: ScanSearch },
   { href: "/app/history", label: "History", icon: History },
 ];
@@ -90,13 +91,14 @@ export function AppNav({ name, used, limit, showImages = true }: { name: string;
       {/* Mobile bottom navigation */}
       <nav
         aria-label="Main"
-        className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-6 border-t border-line bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
+        style={{ gridTemplateColumns: `repeat(${links.length}, minmax(0, 1fr))` }}
+        className="fixed inset-x-0 bottom-0 z-30 grid border-t border-line bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
       >
         {links.map(({ href, label, icon: Icon }) => (
           <Link
             key={href}
             href={href}
-            className={cx("flex flex-col items-center gap-0.5 py-2 text-[11px] font-medium", isActive(href) ? "text-forest" : "text-muted")}
+            className={cx("flex min-w-0 flex-col items-center gap-0.5 truncate py-2 text-[10px] font-medium sm:text-[11px]", isActive(href) ? "text-forest" : "text-muted")}
           >
             <Icon className="size-5" />
             {label}

@@ -67,6 +67,11 @@ const FEATURES = [
     body: "Check text and images for signs of AI, with verified Content Credentials, metadata, detection-model scores and highlighted passages. Every result shows its evidence, says “Inconclusive” when the evidence is thin, and never treats missing metadata as proof.",
   },
   {
+    icon: ShieldCheck,
+    title: "Authorship Check",
+    body: "For researchers: find passages that may not be your own writing, with the reason for each — pasted text, leftover chatbot wording, hidden characters, or writing that doesn't sound like you. Rewrite them yourself, check your references exist, and download a report with your AI-use statement.",
+  },
+  {
     icon: Scale,
     title: "Transparent revision reports",
     body: "Export a side-by-side report of every change and flag — ideal for supervisors, co-authors or your institution's AI-use disclosure.",

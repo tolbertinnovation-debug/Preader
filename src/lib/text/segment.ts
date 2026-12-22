@@ -1,7 +1,7 @@
 export type SegmentKind = "text" | "heading" | "preserved";
 export type Segment = { id: string; kind: SegmentKind; text: string };
 
-const REFERENCE_HEADING =
+export const REFERENCE_HEADING =
   /^(?:#{1,6}\s*)?(?:\d+(?:\.\d+)*\.?\s+)?(references?|bibliography|works cited|reference list|literature cited|sources|citations|endnotes|notes)\s*:?\s*$/i;
 const MD_HEADING = /^#{1,6}\s+\S/;
 const NUMBERED_HEADING = /^(?:\d+(?:\.\d+)*\.?|[IVXLC]+\.|[A-Z]\.)\s+\p{Lu}[^.!?]*$/u;
@@ -17,7 +17,7 @@ export function normalizeText(raw: string): string {
     .trim();
 }
 
-function isHeading(block: string): boolean {
+export function isHeading(block: string): boolean {
   if (block.includes("\n")) return false;
   if (MD_HEADING.test(block)) return true;
   const wc = block.split(/\s+/).length;
@@ -28,7 +28,7 @@ function isHeading(block: string): boolean {
   return /^\p{Lu}/u.test(block) && !/[.!?]$/.test(block) && wc <= 12;
 }
 
-function looksStructured(block: string): boolean {
+export function looksStructured(block: string): boolean {
   const lines = block.split("\n");
   if (block.startsWith("```")) return true;
   // Tables (markdown pipes or tab-separated columns)
