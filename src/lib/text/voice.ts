@@ -39,8 +39,8 @@ export type VoiceProfile = {
 };
 
 const CONTRACTION = /\b(?:\w+n['’]t|(?:i|you|we|they)['’](?:re|ve|ll|d)|i['’]m|(?:it|that|there|what|he|she|let|here|who)['’]s|(?:he|she|it|that)['’](?:ll|d))\b/gi;
-const BRITISH = /\b(?:colour|favour|honour|labour|neighbour|behaviour|organis\w*|realis\w*|recognis\w*|prioritis\w*|emphasis(?:e|ed|es|ing)|analys(?:e|ed|es|ing)|centre|programme|travelled|travelling|licence|defence|catalogue)\b/gi;
-const AMERICAN = /\b(?:color|favor|honor|labor|neighbor|behavior|organiz\w*|realiz\w*|recogniz\w*|prioritiz\w*|emphasiz\w*|analyz\w*|center|traveled|traveling|license|defense|catalog)\b/gi;
+export const BRITISH = /\b(?:colour|favour|honour|labour|neighbour|behaviour|organis\w*|realis\w*|recognis\w*|prioritis\w*|emphasis(?:e|ed|es|ing)|analys(?:e|ed|es|ing)|centre|programme|travelled|travelling|licence|defence|catalogue)\b/gi;
+export const AMERICAN = /\b(?:color|favor|honor|labor|neighbor|behavior|organiz\w*|realiz\w*|recogniz\w*|prioritiz\w*|emphasiz\w*|analyz\w*|center|traveled|traveling|license|defense|catalog)\b/gi;
 
 const count = (re: RegExp, s: string) => s.match(re)?.length ?? 0;
 const round = (n: number, d = 1) => Math.round(n * 10 ** d) / 10 ** d;

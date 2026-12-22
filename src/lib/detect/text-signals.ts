@@ -6,7 +6,7 @@ import { analyze, splitSentences } from "@/lib/text/readability";
 import type { Evidence, Highlight } from "./types";
 
 /** Text a chatbot leaves behind when its reply is pasted without editing. */
-const ARTIFACTS: { re: RegExp; note: string }[] = [
+export const ARTIFACTS: { re: RegExp; note: string }[] = [
   { re: /\bas an ai(?: language)? model\b/giu, note: "Chatbot self-reference" },
   { re: /\bas of my (?:last )?(?:knowledge )?(?:update|cutoff)\b/giu, note: "Chatbot knowledge-cutoff phrase" },
   { re: /\bmy knowledge cutoff\b/giu, note: "Chatbot knowledge-cutoff phrase" },
@@ -22,6 +22,14 @@ const ARTIFACTS: { re: RegExp; note: string }[] = [
 const HIDDEN = /[­᠎​-‏‪-‮⁠-⁤⁦-⁩﻿]/gu;
 /** A Cyrillic or Greek letter inside an otherwise Latin word (homoglyph substitution). */
 const HOMOGLYPH = /(?<=\p{Script=Latin})[\p{Script=Cyrillic}\p{Script=Greek}]|[\p{Script=Cyrillic}\p{Script=Greek}](?=\p{Script=Latin})/gu;
+
+/** Invisible characters (except a joiner inside an emoji sequence such as 👩‍💻) and look-alike letters. */
+export function disguisedCharacters(text: string): { hidden: RegExpExecArray[]; homoglyphs: RegExpExecArray[] } {
+  const hidden = [...text.matchAll(HIDDEN)].filter(
+    (m) => !(m[0] === "\u200D" && /[\p{Extended_Pictographic}\uFE0F\u{1F3FB}-\u{1F3FF}]$/u.test(text.slice(Math.max(0, m.index! - 2), m.index!))),
+  );
+  return { hidden, homoglyphs: [...text.matchAll(HOMOGLYPH)] };
+}
 
 export type PatternReport = { evidence: Evidence[]; highlights: Highlight[] };
 
@@ -49,11 +57,7 @@ export function textPatterns(text: string): PatternReport {
     });
   }
 
-  // A zero-width joiner inside an emoji sequence (e.g. 👩‍💻) is legitimate.
-  const hidden = [...text.matchAll(HIDDEN)].filter(
-    (m) => !(m[0] === "‍" && /[\p{Extended_Pictographic}️\u{1F3FB}-\u{1F3FF}]$/u.test(text.slice(Math.max(0, m.index! - 2), m.index!))),
-  );
-  const homoglyphs = [...text.matchAll(HOMOGLYPH)];
+  const { hidden, homoglyphs } = disguisedCharacters(text);
   for (const m of hidden) highlights.push({ start: m.index!, end: m.index! + m[0].length, kind: "hidden", ai: null, note: `Invisible character U+${m[0].codePointAt(0)!.toString(16).toUpperCase().padStart(4, "0")}` });
   for (const m of homoglyphs) highlights.push({ start: m.index!, end: m.index! + m[0].length, kind: "hidden", ai: null, note: "Look-alike letter from another alphabet" });
   if (hidden.length || homoglyphs.length) {
